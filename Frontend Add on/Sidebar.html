@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      :root {
+        --primary-color: #1a73e8;
+        --border-color: #dadce0;
+        --bg-color: #f8f9fa;
+        --text-color: #202124;
+      }
+      body {
+        font-family: 'Google Sans', Roboto, Arial, sans-serif;
+        margin: 0;
+        padding: 16px;
+        color: var(--text-color);
+        font-size: 14px;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 500;
+        margin-top: 0;
+        margin-bottom: 16px;
+      }
+      .form-group {
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        margin-bottom: 4px;
+        font-weight: 500;
+        color: #5f6368;
+      }
+      input[type="text"], textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        font-size: 14px;
+        transition: border-color 0.2s;
+        font-family: inherit;
+      }
+      input[type="text"]:focus, textarea:focus {
+        outline: none;
+        border-color: var(--primary-color);
+      }
+      button {
+        background-color: var(--primary-color);
+        color: white;
+        border: none;
+        padding: 10px 16px;
+        border-radius: 4px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 8px;
+        transition: background-color 0.2s;
+      }
+      button:hover {
+        background-color: #1557b0;
+      }
+      button:disabled {
+        background-color: #8ab4f8;
+        cursor: not-allowed;
+      }
+      #status {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 4px;
+        display: none;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .status-loading {
+        background-color: #e8f0fe;
+        color: #1967d2;
+        display: block !important;
+      }
+      .status-success {
+        background-color: #e6f4ea;
+        color: #137333;
+        display: block !important;
+      }
+      .status-error {
+        background-color: #fce8e6;
+        color: #c5221f;
+        display: block !important;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Generate TDD Section</h2>
+    
+    <div class="form-group">
+      <label for="sectionName">Section Name (e.g., Auth)</label>
+      <input type="text" id="sectionName" placeholder="Authentication Architecture">
+    </div>
+    
+    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 16px 0;">
+    
+    <div class="form-group">
+      <label for="projectName">Project Name</label>
+      <input type="text" id="projectName" placeholder="My Integration">
+    </div>
+    <div class="form-group">
+      <label for="projectSummary">Project Summary</label>
+      <textarea id="projectSummary" placeholder="Create a user event script on netsuite that adds applies discount..." rows="4"></textarea>
+    </div>
+    <div class="form-group">
+      <label for="sourceSystem">Source System</label>
+      <input type="text" id="sourceSystem" placeholder="Netsuite 2026.2">
+    </div>
+    <div class="form-group">
+      <label for="targetSystem">Target System</label>
+      <input type="text" id="targetSystem" placeholder="Postgres DB">
+    </div>
+    <div class="form-group">
+      <label for="authentication">Authentication Details</label>
+      <input type="text" id="authentication" placeholder="OAuth 2.0 Client Credentials">
+    </div>
+    <div class="form-group">
+      <label for="retryStrategy">Retry Strategy</label>
+      <input type="text" id="retryStrategy" placeholder="Exponential backoff max 3 retries">
+    </div>
+    
+    <button id="generateBtn" onclick="onGenerateClick()">Generate Section & Insert</button>
+    
+    <div id="status"></div>
+
+    <script>
+      function gatherProjectData() {
+        return {
+          project_name: document.getElementById('projectName').value,
+          project_summary: document.getElementById('projectSummary').value,
+          source_system: document.getElementById('sourceSystem').value,
+          target_system: document.getElementById('targetSystem').value,
+          authentication: document.getElementById('authentication').value,
+          retry_strategy: document.getElementById('retryStrategy').value
+        };
+      }
+
+      function onGenerateClick() {
+        // Clear previous status
+        const statusDiv = document.getElementById('status');
+        const generateBtn = document.getElementById('generateBtn');
+        
+        statusDiv.className = 'status-loading';
+        statusDiv.textContent = 'Generating section from backend... Please wait.';
+        generateBtn.disabled = true;
+        
+        // Gather data
+        const sectionName = document.getElementById('sectionName').value || 'Default Section';
+        const projectData = gatherProjectData();
+        
+        // Call Apps Script function
+        google.script.run
+          .withSuccessHandler(function(response) {
+            // Extract the actual generated text from the backend response
+            let textToInsert = '';
+            
+            if (typeof response === 'string') {
+              textToInsert = response;
+            } else if (response.generated_document) {
+              textToInsert = response.generated_document;
+            } else if (response.response) {
+              textToInsert = response.response;
+            } else {
+              textToInsert = JSON.stringify(response, null, 2);
+            }
+            
+            // Now insert the text
+            statusDiv.textContent = 'Inserting into document...';
+            
+            google.script.run
+              .withSuccessHandler(function() {
+                statusDiv.className = 'status-success';
+                statusDiv.textContent = 'Successfully generated and inserted section!';
+                generateBtn.disabled = false;
+              })
+              .withFailureHandler(function(error) {
+                statusDiv.className = 'status-error';
+                statusDiv.textContent = 'Error inserting text: ' + error.message;
+                generateBtn.disabled = false;
+              })
+              .insertTextAtCursor(textToInsert);
+          })
+          .withFailureHandler(function(error) {
+            statusDiv.className = 'status-error';
+            statusDiv.textContent = 'Failed to generate section: ' + error.message;
+            generateBtn.disabled = false;
+          })
+          .generateSection(sectionName, projectData);
+      }
+    </script>
+  </body>
+</html>
