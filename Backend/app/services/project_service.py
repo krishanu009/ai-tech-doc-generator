@@ -1,6 +1,6 @@
 from app.services.question_service import question_service
 from app.graph.workflow import build_graph
-
+from app.templates.tdd_data import SECTION_DATA
 
 class ProjectService:
 
@@ -28,4 +28,9 @@ class ProjectService:
                 "current_section_data":{"name":data["section_name"]}
             })
         return result
+
+    def get_all_sections(self, data=None):
+        sections = [{"id": value.get("id"), "name": key} for key, value in SECTION_DATA.items()]
+        return {"sections": sections}
+
 project_service = ProjectService()

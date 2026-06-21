@@ -20,3 +20,6 @@ def generate_section(request:GenerateSectionRequest):
         request.model_dump()
     )
 
+@router.get("/get_all_section")
+def get_available_sections():
+    return project_service.get_all_sections()

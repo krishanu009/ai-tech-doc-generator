@@ -2,164 +2,361 @@
 <html>
   <head>
     <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
       :root {
-        --primary-color: #1a73e8;
-        --border-color: #dadce0;
+        --primary-color: #4361ee;
+        --secondary-color: #3f37c9;
         --bg-color: #f8f9fa;
-        --text-color: #202124;
+        --text-color: #2b2d42;
+        --surface-color: rgba(255, 255, 255, 0.7);
+        --border-color: rgba(255, 255, 255, 0.4);
+        --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
       }
       body {
-        font-family: 'Google Sans', Roboto, Arial, sans-serif;
+        font-family: 'Inter', sans-serif;
         margin: 0;
         padding: 16px;
         color: var(--text-color);
-        font-size: 14px;
+        background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+        background-attachment: fixed;
+        min-height: 100vh;
+        box-sizing: border-box;
+      }
+      .glass-container {
+        background: var(--surface-color);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: var(--glass-shadow);
       }
       h2 {
-        font-size: 18px;
-        font-weight: 500;
+        font-size: 20px;
+        font-weight: 600;
         margin-top: 0;
-        margin-bottom: 16px;
+        margin-bottom: 20px;
+        color: #1a1a24;
       }
+      .view {
+        display: none;
+        animation: fadeIn 0.4s ease forwards;
+      }
+      .view.active {
+        display: block;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      
+      /* Tiles Grid */
+      .tiles-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .tile {
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 20px 10px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .tile:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        background: rgba(255, 255, 255, 1);
+        border-color: var(--primary-color);
+      }
+      .tile-icon {
+        font-size: 24px;
+        margin-bottom: 8px;
+        color: var(--primary-color);
+      }
+      .tile-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-color);
+      }
+      
+      /* Header with Back Button */
+      .header-flex {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+      .back-btn {
+        background: transparent;
+        border: none;
+        color: var(--primary-color);
+        font-size: 16px;
+        cursor: pointer;
+        padding: 0 10px 0 0;
+        margin: 0;
+        margin-right: 10px;
+        display: flex;
+        align-items: center;
+        transition: transform 0.2s;
+        width: auto;
+      }
+      .back-btn:hover {
+        transform: translateX(-3px);
+        background: transparent;
+      }
+      .header-flex h2 {
+        margin: 0;
+      }
+
+      /* Form Elements */
       .form-group {
-        margin-bottom: 12px;
+        margin-bottom: 16px;
       }
       label {
         display: block;
-        margin-bottom: 4px;
+        margin-bottom: 6px;
         font-weight: 500;
-        color: #5f6368;
+        font-size: 13px;
+        color: #4a4a5a;
       }
-      input[type="text"], textarea {
+      input[type="text"], textarea, select {
         width: 100%;
         box-sizing: border-box;
-        padding: 8px;
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 8px;
         font-size: 14px;
-        transition: border-color 0.2s;
+        background: rgba(255, 255, 255, 0.6);
+        transition: all 0.3s ease;
         font-family: inherit;
       }
-      input[type="text"]:focus, textarea:focus {
+      input[type="text"]:focus, textarea:focus, select:focus {
         outline: none;
+        background: #fff;
         border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
       }
-      button {
-        background-color: var(--primary-color);
+      button.primary-btn {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
         color: white;
         border: none;
-        padding: 10px 16px;
-        border-radius: 4px;
+        padding: 12px 16px;
+        border-radius: 8px;
         font-size: 14px;
-        font-weight: 500;
+        font-weight: 600;
         cursor: pointer;
         width: 100%;
         margin-top: 8px;
-        transition: background-color 0.2s;
+        transition: transform 0.2s, box-shadow 0.2s;
+        box-shadow: 0 4px 12px rgba(67, 97, 238, 0.3);
       }
-      button:hover {
-        background-color: #1557b0;
+      button.primary-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(67, 97, 238, 0.4);
       }
-      button:disabled {
-        background-color: #8ab4f8;
+      button.primary-btn:disabled {
+        background: #a0a0a0;
         cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
       }
       #status {
         margin-top: 16px;
         padding: 12px;
-        border-radius: 4px;
+        border-radius: 8px;
         display: none;
         font-size: 13px;
         line-height: 1.4;
+        font-weight: 500;
       }
       .status-loading {
-        background-color: #e8f0fe;
+        background-color: rgba(232, 240, 254, 0.8);
         color: #1967d2;
+        border: 1px solid #1967d2;
         display: block !important;
       }
       .status-success {
-        background-color: #e6f4ea;
+        background-color: rgba(230, 244, 234, 0.8);
         color: #137333;
+        border: 1px solid #137333;
         display: block !important;
       }
       .status-error {
-        background-color: #fce8e6;
+        background-color: rgba(252, 232, 230, 0.8);
         color: #c5221f;
+        border: 1px solid #c5221f;
         display: block !important;
       }
     </style>
   </head>
   <body>
-    <h2>Generate TDD Section</h2>
-    
-    <div class="form-group">
-      <label for="sectionName">Section Name (e.g., Auth)</label>
-      <input type="text" id="sectionName" placeholder="Authentication Architecture">
+    <div class="glass-container">
+      
+      <!-- HOME VIEW -->
+      <div id="homeView" class="view active">
+        <h2>TDD Generator</h2>
+        <div class="tiles-grid">
+          <div class="tile" onclick="alert('Review feature coming soon!')">
+            <div class="tile-icon">👀</div>
+            <div class="tile-title">Review</div>
+          </div>
+          <div class="tile" onclick="showView('generateSectionView')">
+            <div class="tile-icon">📝</div>
+            <div class="tile-title">Generate Section</div>
+          </div>
+          <div class="tile" onclick="alert('Generate Template feature coming soon!')">
+            <div class="tile-icon">📄</div>
+            <div class="tile-title">Generate Template</div>
+          </div>
+          <div class="tile" onclick="alert('Settings feature coming soon!')">
+            <div class="tile-icon">⚙️</div>
+            <div class="tile-title">Settings</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERATE SECTION VIEW -->
+      <div id="generateSectionView" class="view">
+        <div class="header-flex">
+          <button class="back-btn" onclick="showView('homeView')">← Back</button>
+          <h2>Generate Section</h2>
+        </div>
+        
+        <div class="form-group">
+          <label for="sectionName">Section Name</label>
+          <select id="sectionName">
+            <option value="">Loading sections...</option>
+          </select>
+        </div>
+        
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
+        
+        <div class="form-group">
+          <label for="projectSummary">Project Summary <span style="color:#c5221f;">*</span></label>
+          <textarea id="projectSummary" placeholder="Create a user event script on netsuite that applies a discount..." rows="4"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="sourceSystem">Source System</label>
+          <select id="sourceSystem">
+            <option value="NetSuite">NetSuite</option>
+            <option value="Celigo">Celigo</option>
+            <option value="Boomi">Boomi</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="targetSystem">Target System</label>
+          <select id="targetSystem">
+            <option value="NetSuite">NetSuite</option>
+            <option value="Celigo">Celigo</option>
+            <option value="Boomi">Boomi</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>Insertion Mode</label>
+          <div style="display:flex; flex-direction:column; gap:8px; font-size:13px; margin-bottom:15px; color:#4a4a5a;">
+            <label><input type="radio" name="insertMode" value="cursor" checked> Insert at cursor position</label>
+            <label><input type="radio" name="insertMode" value="auto"> Auto-detect header and insert</label>
+            <label><input type="radio" name="insertMode" value="none"> Don't insert (Generate in sidebar only)</label>
+          </div>
+        </div>
+
+        <button id="generateBtn" class="primary-btn" onclick="onGenerateClick()">Generate Section</button>
+        
+        <div id="status"></div>
+        
+        <div id="generatedContentBox" style="display:none; margin-top:15px;">
+          <label style="font-size:13px; font-weight:bold;">Generated Content:</label>
+          <textarea id="generatedTextarea" rows="6" style="width:100%; font-size:12px; margin-top:5px; padding:8px; border-radius:4px; border:1px solid #ccc;"></textarea>
+        </div>
+      </div>
+
     </div>
-    
-    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 16px 0;">
-    
-    <div class="form-group">
-      <label for="projectName">Project Name</label>
-      <input type="text" id="projectName" placeholder="My Integration">
-    </div>
-    <div class="form-group">
-      <label for="projectSummary">Project Summary</label>
-      <textarea id="projectSummary" placeholder="Create a user event script on netsuite that adds applies discount..." rows="4"></textarea>
-    </div>
-    <div class="form-group">
-      <label for="sourceSystem">Source System</label>
-      <input type="text" id="sourceSystem" placeholder="Netsuite 2026.2">
-    </div>
-    <div class="form-group">
-      <label for="targetSystem">Target System</label>
-      <input type="text" id="targetSystem" placeholder="Postgres DB">
-    </div>
-    <div class="form-group">
-      <label for="authentication">Authentication Details</label>
-      <input type="text" id="authentication" placeholder="OAuth 2.0 Client Credentials">
-    </div>
-    <div class="form-group">
-      <label for="retryStrategy">Retry Strategy</label>
-      <input type="text" id="retryStrategy" placeholder="Exponential backoff max 3 retries">
-    </div>
-    
-    <button id="generateBtn" onclick="onGenerateClick()">Generate Section & Insert</button>
-    
-    <div id="status"></div>
 
     <script>
+      // Initialize dropdown
+      window.onload = function() {
+        google.script.run
+          .withSuccessHandler(function(response) {
+            const select = document.getElementById('sectionName');
+            select.innerHTML = '';
+            if (response && response.sections) {
+              // Options will be populated immediately without a blank default
+              
+              response.sections.forEach(function(sec) {
+                const opt = document.createElement('option');
+                opt.value = sec.name;
+                opt.text = sec.name; 
+                select.appendChild(opt);
+              });
+            } else {
+              select.innerHTML = '<option value="">Error loading sections</option>';
+            }
+          })
+          .withFailureHandler(function(err) {
+             console.error("Failed to fetch sections:", err);
+             const select = document.getElementById('sectionName');
+             select.innerHTML = '<option value="">Failed to load</option>';
+          })
+          .getAllSections();
+      };
+
+      // Navigation Logic
+      function showView(viewId) {
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+        
+        // Clear status when switching views
+        document.getElementById('status').className = '';
+        document.getElementById('status').style.display = 'none';
+      }
+
+      // Existing logic
       function gatherProjectData() {
         return {
-          project_name: document.getElementById('projectName').value,
           project_summary: document.getElementById('projectSummary').value,
           source_system: document.getElementById('sourceSystem').value,
-          target_system: document.getElementById('targetSystem').value,
-          authentication: document.getElementById('authentication').value,
-          retry_strategy: document.getElementById('retryStrategy').value
+          target_system: document.getElementById('targetSystem').value
         };
       }
 
       function onGenerateClick() {
-        // Clear previous status
+        const projectSummary = document.getElementById('projectSummary').value.trim();
         const statusDiv = document.getElementById('status');
         const generateBtn = document.getElementById('generateBtn');
+        document.getElementById('generatedContentBox').style.display = 'none';
+        
+        if (!projectSummary) {
+          statusDiv.className = 'status-error';
+          statusDiv.textContent = 'Project Summary is required.';
+          return;
+        }
         
         statusDiv.className = 'status-loading';
         statusDiv.textContent = 'Generating section from backend... Please wait.';
         generateBtn.disabled = true;
         
-        // Gather data
         const sectionName = document.getElementById('sectionName').value || 'Default Section';
         const projectData = gatherProjectData();
         
-        // Call Apps Script function
+        // Fetch and log headers to browser console
+        google.script.run
+          .withSuccessHandler(function(headers) {
+            console.log("Available headers in document:", headers);
+          })
+          .getDocumentHeaders();
+        
         google.script.run
           .withSuccessHandler(function(response) {
-            // Extract the actual generated text from the backend response
             let textToInsert = '';
-            
             if (typeof response === 'string') {
               textToInsert = response;
             } else if (response.generated_document) {
@@ -170,21 +367,50 @@
               textToInsert = JSON.stringify(response, null, 2);
             }
             
-            // Now insert the text
+            // Get selected radio button
+            const modeRadios = document.getElementsByName('insertMode');
+            let insertMode = 'cursor';
+            for (let i = 0; i < modeRadios.length; i++) {
+              if (modeRadios[i].checked) {
+                insertMode = modeRadios[i].value;
+                break;
+              }
+            }
+            
+            if (insertMode === 'none') {
+              statusDiv.className = 'status-success';
+              statusDiv.textContent = 'Successfully generated section!';
+              generateBtn.disabled = false;
+              document.getElementById('generatedContentBox').style.display = 'block';
+              document.getElementById('generatedTextarea').value = textToInsert;
+              return;
+            }
+            
             statusDiv.textContent = 'Inserting into document...';
             
-            google.script.run
-              .withSuccessHandler(function() {
-                statusDiv.className = 'status-success';
-                statusDiv.textContent = 'Successfully generated and inserted section!';
-                generateBtn.disabled = false;
-              })
-              .withFailureHandler(function(error) {
-                statusDiv.className = 'status-error';
-                statusDiv.textContent = 'Error inserting text: ' + error.message;
-                generateBtn.disabled = false;
-              })
-              .insertTextAtCursor(textToInsert);
+            const successHandler = function() {
+              statusDiv.className = 'status-success';
+              statusDiv.textContent = 'Successfully generated and inserted section!';
+              generateBtn.disabled = false;
+            };
+            
+            const failureHandler = function(error) {
+              statusDiv.className = 'status-error';
+              statusDiv.textContent = 'Error inserting text: ' + error.message;
+              generateBtn.disabled = false;
+            };
+            
+            if (insertMode === 'auto') {
+              google.script.run
+                .withSuccessHandler(successHandler)
+                .withFailureHandler(failureHandler)
+                .insertTextUnderHeader(textToInsert, sectionName);
+            } else {
+              google.script.run
+                .withSuccessHandler(successHandler)
+                .withFailureHandler(failureHandler)
+                .insertTextAtCursor(textToInsert);
+            }
           })
           .withFailureHandler(function(error) {
             statusDiv.className = 'status-error';
@@ -193,6 +419,70 @@
           })
           .generateSection(sectionName, projectData);
       }
+
+      // Poll to automatically populate the Section Name based on cursor position and validate auto-detect availability
+      let lastAutoHeader = "";
+      setInterval(function() {
+        // Only run polling if we are on the Generate Section view
+        if (!document.getElementById('generateSectionView').classList.contains('active')) return;
+        
+        const select = document.getElementById('sectionName');
+        
+        // 1. Poll cursor position for auto-selecting Section Name
+        if (document.activeElement !== select) {
+          google.script.run
+            .withSuccessHandler(function(headerText) {
+              if (headerText && headerText !== lastAutoHeader) {
+                const options = Array.from(select.options).map(opt => opt.value);
+                if (options.includes(headerText)) {
+                  if (select.value === lastAutoHeader || select.value === "") {
+                    select.value = headerText;
+                    lastAutoHeader = headerText;
+                  }
+                }
+              }
+            })
+            .getHeaderAboveCursor();
+        }
+        
+        // 2. Poll document headers to enable/disable the "Auto-detect" radio button
+        const currentSection = select.value;
+        const autoRadio = document.querySelector('input[value="auto"]');
+        const autoLabel = autoRadio.parentElement;
+        
+        if (!currentSection) {
+           autoRadio.disabled = true;
+           autoLabel.style.opacity = "0.5";
+           autoLabel.title = "Select a section first";
+           if (autoRadio.checked) document.querySelector('input[value="cursor"]').checked = true;
+        } else {
+          google.script.run
+            .withSuccessHandler(function(headers) {
+               let found = false;
+               if (headers && headers.length > 0) {
+                 const targetNorm = currentSection.replace(/[^a-zA-Z]/g, '').toLowerCase();
+                 for (let i = 0; i < headers.length; i++) {
+                   const hText = (headers[i].text || "").replace(/[^a-zA-Z]/g, '').toLowerCase();
+                   if (hText && targetNorm && (hText.includes(targetNorm) || targetNorm.includes(hText))) {
+                     found = true;
+                     break;
+                   }
+                 }
+               }
+               
+               autoRadio.disabled = !found;
+               if (!found) {
+                 autoLabel.style.opacity = "0.5";
+                 autoLabel.title = "Header not found in document";
+                 if (autoRadio.checked) document.querySelector('input[value="cursor"]').checked = true;
+               } else {
+                 autoLabel.style.opacity = "1";
+                 autoLabel.title = "";
+               }
+            })
+            .getDocumentHeaders();
+        }
+      }, 3000);
     </script>
   </body>
 </html>
