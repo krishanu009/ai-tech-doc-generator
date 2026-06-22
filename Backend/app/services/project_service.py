@@ -30,7 +30,14 @@ class ProjectService:
         return result
 
     def get_all_sections(self, data=None):
-        sections = [{"id": value.get("id"), "name": key} for key, value in SECTION_DATA.items()]
+        sections = [
+            {
+                "id": value.get("id"),
+                "name": key,
+                "alignment_preference": value.get("alignment_preference")
+            }
+            for key, value in SECTION_DATA.items()
+        ]
         return {"sections": sections}
 
 project_service = ProjectService()

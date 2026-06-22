@@ -140,19 +140,145 @@ function generateSection(sectionName, projectData) {
 }
 
 /**
+ * Applies horizontal alignment to an element.
+ */
+function applyAlignment(element, alignString) {
+  if (!alignString || !element.setAlignment) return;
+  const alignUpper = alignString.toUpperCase();
+  if (alignUpper === 'JUSTIFY') element.setAlignment(DocumentApp.HorizontalAlignment.JUSTIFY);
+  else if (alignUpper === 'CENTER') element.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  else if (alignUpper === 'RIGHT') element.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+  else if (alignUpper === 'LEFT') element.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+}
+
+/**
+ * Parses simple Markdown (Bold and Inline Code) natively in Google Docs.
+ */
+function applyMarkdownFormatting(element) {
+  const textElement = element.editAsText();
+  
+  // Bold: **text**
+  let found = textElement.findText("\\*\\*[^*]+\\*\\*");
+  while (found) {
+    const start = found.getStartOffset();
+    const end = found.getEndOffsetInclusive();
+    
+    // Apply bold to the entire match first
+    textElement.setBold(start, end, true);
+    
+    // Delete trailing **
+    textElement.deleteText(end - 1, end);
+    // Delete leading **
+    textElement.deleteText(start, start + 1);
+    
+    found = textElement.findText("\\*\\*[^*]+\\*\\*");
+  }
+
+  // Inline Code: `text`
+  found = textElement.findText("`[^`]+`");
+  while (found) {
+    const start = found.getStartOffset();
+    const end = found.getEndOffsetInclusive();
+    
+    textElement.setFontFamily(start, end, "Consolas");
+    textElement.setBackgroundColor(start, end, "#f1f3f4");
+    
+    // Delete trailing `
+    textElement.deleteText(end, end);
+    // Delete leading `
+    textElement.deleteText(start, start);
+    
+    found = textElement.findText("`[^`]+`");
+  }
+}
+
+/**
+ * Parses text line by line and inserts Paragraphs and ListItems with appropriate formatting.
+ */
+function insertTextElements(container, insertIndex, text, prefs) {
+  const lines = text.split('\n');
+  let currentIndex = insertIndex;
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmedLine = line.trim();
+    
+    // Match bullet points with optional leading spaces: e.g., "  * " or "- "
+    const listMatch = line.match(/^(\s*)([-*])\s+(.*)/);
+    
+    if (listMatch) {
+      const spaces = listMatch[1].length;
+      const listItemText = listMatch[3];
+      
+      // Calculate nesting level (assuming 2 to 4 spaces per indent level)
+      let nestingLevel = Math.floor(spaces / 2);
+      if (nestingLevel > 8) nestingLevel = 8; // Google Docs limits nesting to 8
+      
+      let listItem;
+      if (currentIndex >= container.getNumChildren()) {
+        listItem = container.appendListItem(listItemText);
+      } else {
+        listItem = container.insertListItem(currentIndex, listItemText);
+      }
+      
+      listItem.setGlyphType(DocumentApp.GlyphType.BULLET);
+      listItem.setNestingLevel(nestingLevel);
+      
+      if (prefs && prefs.textAlign) applyAlignment(listItem, prefs.textAlign);
+      applyMarkdownFormatting(listItem);
+      
+      currentIndex++;
+    } else {
+      if (trimmedLine.length > 0) {
+        let p;
+        if (currentIndex >= container.getNumChildren()) {
+          p = container.appendParagraph(trimmedLine); // using trimmed line for regular paragraphs
+        } else {
+          p = container.insertParagraph(currentIndex, trimmedLine);
+        }
+        
+        if (prefs && prefs.textAlign) applyAlignment(p, prefs.textAlign);
+        applyMarkdownFormatting(p);
+        
+        currentIndex++;
+      }
+    }
+  }
+}
+
+/**
  * Inserts the generated text at the current cursor location in the document.
  * @param {string} text - The text to insert
+ * @param {Object} prefs - Preferences like textAlign and insertType
  */
-function insertTextAtCursor(text) {
+function insertTextAtCursor(text, prefs) {
   const doc = DocumentApp.getActiveDocument();
   const cursor = doc.getCursor();
   
   if (cursor) {
-    // Attempt to insert text at the cursor position
-    cursor.insertText(text);
+    let element = cursor.getElement();
+    
+    // Traverse up to find a block-level element (Paragraph or ListItem)
+    while (element && element.getType() !== DocumentApp.ElementType.PARAGRAPH && element.getType() !== DocumentApp.ElementType.LIST_ITEM) {
+      element = element.getParent();
+    }
+    
+    if (element) {
+      const container = element.getParent();
+      const index = container.getChildIndex(element);
+      try {
+        insertTextElements(container, index + 1, text, prefs);
+      } catch (e) {
+        // Fallback for unsupported containers
+        cursor.insertText("\n" + text);
+      }
+    } else {
+      cursor.insertText(text);
+    }
   } else {
     // If no cursor is found, append it to the end of the document body
-    doc.getBody().appendParagraph(text);
+    const body = doc.getBody();
+    insertTextElements(body, body.getNumChildren(), text, prefs);
   }
 }
 
@@ -160,8 +286,9 @@ function insertTextAtCursor(text) {
  * Inserts text under a specific header by matching the section name.
  * @param {string} text - The text to insert.
  * @param {string} headerName - The section name to look for.
+ * @param {Object} prefs - Preferences including headerLevel, textAlign, insertType.
  */
-function insertTextUnderHeader(text, headerName) {
+function insertTextUnderHeader(text, headerName, prefs) {
   const doc = DocumentApp.getActiveDocument();
   const body = doc.getBody();
   
@@ -175,25 +302,54 @@ function insertTextUnderHeader(text, headerName) {
   
   const targetNorm = normalize(headerName);
   let targetParagraph = null;
+  const headerLevel = prefs ? prefs.headerLevel : null;
   
   for (let i = 0; i < paragraphs.length; i++) {
     const p = paragraphs[i];
-    if (p.getHeading() !== DocumentApp.ParagraphHeading.NORMAL) {
+    const heading = p.getHeading();
+    if (heading !== DocumentApp.ParagraphHeading.NORMAL) {
       const hText = normalize(p.getText());
       // Match if one contains the other and length > 3 to avoid false positives on tiny headers
       if (hText && targetNorm && (hText.includes(targetNorm) || targetNorm.includes(hText))) {
-        targetParagraph = p;
-        break;
+        if (headerLevel) {
+          if (heading.toString() === headerLevel) {
+            targetParagraph = p;
+            break;
+          }
+        } else {
+          targetParagraph = p;
+          break;
+        }
       }
     }
   }
   
   if (targetParagraph) {
-    const index = body.getChildIndex(targetParagraph);
-    body.insertParagraph(index + 1, text);
+    const container = targetParagraph.getParent();
+    let insertIndex = container.getChildIndex(targetParagraph) + 1;
+    const numChildren = container.getNumChildren();
+    
+    // Skip past existing content (paragraphs, tables, lists) under this header
+    while (insertIndex < numChildren) {
+      const child = container.getChild(insertIndex);
+      const type = child.getType();
+      
+      if (type === DocumentApp.ElementType.PARAGRAPH) {
+        const p = child.asParagraph();
+        const heading = p.getHeading();
+        // If we hit the next heading, stop skipping
+        // Ignore empty headings which are often just formatting artifacts (e.g. an empty line before a table)
+        if (heading !== DocumentApp.ParagraphHeading.NORMAL && p.getText().trim() !== "") {
+          break;
+        }
+      }
+      insertIndex++;
+    }
+    
+    insertTextElements(container, insertIndex, text, prefs);
   } else {
     // Fallback: if not found, just insert at cursor
-    insertTextAtCursor("--- Generated for " + headerName + " ---\n" + text);
+    insertTextAtCursor("--- Generated for " + headerName + " ---\n" + text, prefs);
   }
 }
 
